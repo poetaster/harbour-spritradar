@@ -2,6 +2,7 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import harbour.spritradar.Util 1.0
 import "FuelFinderApi.js" as Api
+import "FuelFinderCache.js" as Cache
 
 Plugin {
     id: page
@@ -25,6 +26,9 @@ Plugin {
     property var activeRequest: null
     property int generation: 0
     property bool loaded: false
+    property real searchLat: NaN
+    property real searchLon: NaN
+    property bool offline: false
     radiusSlider.maximumValue: 80
 
     Timer {
@@ -126,6 +130,12 @@ Plugin {
     function prepare() {
         if (!loaded) {
             settings.load()
+            var cached = Cache.loadSnapshot()
+            if (cached) {
+                stations = cached.stations
+                priceIndex = cached.prices
+                fetched = cached.fetched
+            }
             loaded = true
         }
         favs.load()
@@ -135,6 +145,11 @@ Plugin {
         statusText = message
         itemsBusy = false
         errorCode = 3
+        if (fetched && isFinite(searchLat) && isFinite(searchLon)) {
+            offline = true
+            showItems(searchLat, searchLon)
+            statusText = message + " — " + statusText
+        }
     }
     function callApi(method, path, body, callback) {
         var epoch = generation
@@ -190,6 +205,7 @@ Plugin {
     function requestItems() {
         if (itemsBusy) return
         prepareItems()
+        searchLat = NaN; searchLon = NaN; offline = false
         if (useGps) {
             var lat = Number(latitude), lon = Number(longitude)
             if (!isFinite(lat) || !isFinite(lon) || lat < 49 || lat > 61 || lon < -9 || lon > 3) {
@@ -199,11 +215,38 @@ Plugin {
             getItems(lat, lon)
         } else {
             if (!address.trim()) { fail(qsTr("Enter a UK address or postcode")); return }
-            getItemsByAddress(getItems)
+            var key = address.toUpperCase().replace(/\\s+/g, "")
+            if (/^(GIR0AA|[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2})$/.test(key)) lookupPostcode(key)
+            else getItemsByAddress(getItems)
         }
+    }
+    function lookupPostcode(key) {
+        var epoch = generation
+        var saved = Cache.postcode(key)
+        var xhr = new XMLHttpRequest()
+        xhr.open("GET", "https://api.postcodes.io/postcodes/" + encodeURIComponent(key))
+        watchdog.start()
+        activeRequest = xhr
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== 4 || epoch !== generation) return
+            watchdog.stop()
+            activeRequest = null
+            var result = null
+            try { result = JSON.parse(xhr.responseText).result } catch(e) {}
+            if (xhr.status === 200 && result && Api.coordinates({location:result})) {
+                Cache.rememberPostcode(key,result.latitude,result.longitude)
+                getItems(result.latitude,result.longitude)
+            } else if (saved && xhr.status !== 404) {
+                getItems(saved.lat,saved.lon)
+            } else {
+                fail(qsTr("UK postcode not found or lookup unavailable"))
+            }
+        }
+        xhr.send()
     }
     function getItems(lat, lon) {
         if (!isFinite(Number(lat)) || !isFinite(Number(lon))) { fail(qsTr("Invalid location")); return }
+        searchLat = Number(lat); searchLon = Number(lon)
         if (fetched && Date.now()-fetched < 15*60000) { showItems(lat,lon); return }
         authenticate(function() {
             download("/pfs", 1, [], 0, function(newStations) {
@@ -212,8 +255,10 @@ Plugin {
                         stations = newStations
                         priceIndex = Api.indexRows(prices)
                         fetched = Date.now()
+                        var saved = Cache.snapshot(stations,priceIndex,fetched)
                         if (selectedPlugin === page) favs.load()
                         showItems(lat,lon)
+                        if (!saved) statusText += " — " + qsTr("Offline cache could not be saved")
                     })
                 })
             })
@@ -230,12 +275,12 @@ Plugin {
             if (p === null) continue
             items.append({stationID:s.node_id, stationName:s.trading_name || s.brand_name || qsTr("Forecourt"),
                           stationPrice:p, stationAdress:Api.address(s),
-                          stationDistance:distance, customMessage:""})
+                          stationDistance:distance, customMessage:offline ? qsTr("Cached") : ""})
         }
         sort()
         itemsBusy = false
         errorCode = items.count ? 0 : 1
-        statusText = qsTr("Data retrieved %1").arg(new Date(fetched).toLocaleTimeString())
+        statusText = (offline ? qsTr("Offline data from %1") : qsTr("Data retrieved %1")).arg(new Date(fetched).toLocaleString())
     }
     function requestStation(id) {
         for (var i=0; i<stations.length; i++) {
@@ -254,6 +299,7 @@ Plugin {
                     info.push({title:qsTr("Price last changed"),text:String(entries[k].price_last_updated)})
             }
             if (s.brand_name) info.push({title:qsTr("Brand"),text:s.brand_name})
+            info.push({title:qsTr("Dataset retrieved"),text:new Date(fetched).toLocaleString()})
             info.push({title:qsTr("Source"),text:"UK Government Fuel Finder"})
             station = {stationID:id, stationName:s.trading_name || s.brand_name,
                        stationAdress:{street:Api.address(s),county:l.county || "",country:l.country || "UK",latitude:c.lat,longitude:c.lon},
