@@ -34,7 +34,8 @@ Plugin {
     UKFuelSecrets {
         id: vault
         onLoaded: {
-            if (client === page.clientId.trim() && page.credentialLoading && !page.clientSecret) page.clientSecret = value
+            if (client !== page.clientId.trim()) { page.credentialLoading = false; return }
+            if (page.credentialLoading && !page.clientSecret) page.clientSecret = value
             page.credentialLoading = false
             if (selectedPlugin === page && !page.itemsBusy) page.requestItems()
         }
@@ -265,6 +266,7 @@ Plugin {
     function lookupPostcode(key) {
         var epoch = generation
         var saved = Cache.postcode(key)
+        if (saved && Date.now()-saved.at < 30*86400000) { getItems(saved.lat,saved.lon); return }
         var xhr = new XMLHttpRequest()
         xhr.open("GET", "https://api.postcodes.io/postcodes/" + encodeURIComponent(key))
         watchdog.start()
