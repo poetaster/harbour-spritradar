@@ -43,13 +43,13 @@ function request(method, path, token, body, done) {
     xhr.open(method, base + path)
     xhr.setRequestHeader("Accept", "application/json")
     if (token) xhr.setRequestHeader("Authorization", "Bearer " + token)
-    if (body) xhr.setRequestHeader("Content-Type", "application/json")
+    if (body) xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded")
     xhr.onreadystatechange = function() {
         if (xhr.readyState !== 4) return
         var data = null
         try { data = JSON.parse(xhr.responseText) } catch(e) {}
         done(xhr.status, data)
     }
-    xhr.send(body ? JSON.stringify(body) : null)
+    xhr.send(body ? "grant_type=client_credentials&scope=fuelfinder.read&client_id=" + encodeURIComponent(body.client_id) + "&client_secret=" + encodeURIComponent(body.client_secret) : null)
     return xhr
 }
