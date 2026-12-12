@@ -1,6 +1,7 @@
 #ifndef UKFUELSECRETS_H
 #define UKFUELSECRETS_H
 #include <QObject>
+#include <QDebug>
 #include <QCryptographicHash>
 #include <Secrets/secretmanager.h>
 #include <Secrets/storesecretrequest.h>
@@ -22,7 +23,10 @@ public:
             if (r->status() != Request::Finished) return;
             if (r->result().code() == Result::Succeeded)
                 emit loaded(client,QString::fromUtf8(r->secret().data()));
-            else emit unavailable(client);
+            else {
+                qWarning() << "UK Fuel Finder secure load failed: error code" << r->result().errorCode();
+                emit unavailable(client);
+            }
             r->deleteLater();
         });
         r->startRequest();
@@ -43,6 +47,8 @@ public:
         r->setSecret(s);
         connect(r, &Request::statusChanged, this, [this,r,client]() {
             if (r->status() != Request::Finished) return;
+            if (r->result().code() != Result::Succeeded)
+                qWarning() << "UK Fuel Finder secure save failed: error code" << r->result().errorCode();
             emit saved(client,r->result().code() == Result::Succeeded);
             r->deleteLater();
         });
