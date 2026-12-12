@@ -8,5 +8,5 @@ Name=SpritRadar
 [X-Sailjail]
 OrganizationName=harbour-spritradar
 ApplicationName=harbour-spritradar
-Permissions=Privileged;UserDirs;Location;Internet;Secrets
+Permissions=UserDirs;Location;Internet;Secrets
 
