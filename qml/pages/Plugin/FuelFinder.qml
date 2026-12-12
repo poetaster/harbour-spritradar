@@ -29,6 +29,25 @@ Plugin {
     property real searchLat: NaN
     property real searchLon: NaN
     property bool offline: false
+    property bool credentialLoading: false
+    property string credentialStatus: ""
+    UKFuelSecrets {
+        id: vault
+        onLoaded: {
+            if (client === page.clientId.trim() && page.credentialLoading && !page.clientSecret) page.clientSecret = value
+            page.credentialLoading = false
+            if (selectedPlugin === page && !page.itemsBusy) page.requestItems()
+        }
+        onUnavailable: {
+            page.credentialLoading = false
+            if (selectedPlugin === page && !page.itemsBusy) page.requestItems()
+        }
+        onSaved: page.credentialStatus = ok ? qsTr("Secret saved securely") : qsTr("Secure storage failed; secret remains in memory only")
+        onForgotten: {
+            if (ok && client === page.clientId.trim()) { page.clientSecret = ""; page.invalidateCredentials() }
+            page.credentialStatus = ok ? qsTr("Saved secret removed") : qsTr("Could not remove saved secret")
+        }
+    }
     radiusSlider.maximumValue: 80
 
     Timer {
@@ -82,6 +101,7 @@ Plugin {
                 text: page.clientId
                 onTextChanged: if (page.clientId !== text) {
                     page.clientId = text
+                    page.clientSecret = ""
                     page.invalidateCredentials()
                 }
             }
@@ -100,7 +120,25 @@ Plugin {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 font.pixelSize: Theme.fontSizeExtraSmall
-                text: qsTr("Your secret is held in memory only. Register for your own credentials. Initial download may take several minutes.")
+                text: qsTr("Register for your own credentials. You can save your secret using the device secure storage.")
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Save credentials securely")
+                enabled: page.clientId.trim().length > 0 && page.clientSecret.length > 0
+                onClicked: { page.settings.save(); vault.save(page.clientId.trim(),page.clientSecret) }
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Forget saved secret")
+                enabled: page.clientId.trim().length > 0
+                onClicked: vault.forget(page.clientId.trim())
+            }
+            Label {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: page.credentialStatus
+                visible: text.length > 0
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -137,6 +175,10 @@ Plugin {
                 fetched = cached.fetched
             }
             loaded = true
+            if (clientId.trim() && !clientSecret) {
+                credentialLoading = true
+                vault.load(clientId.trim())
+            }
         }
         favs.load()
         pluginReady = true
@@ -203,7 +245,7 @@ Plugin {
         })
     }
     function requestItems() {
-        if (itemsBusy) return
+        if (itemsBusy || credentialLoading) return
         prepareItems()
         searchLat = NaN; searchLon = NaN; offline = false
         if (useGps) {
