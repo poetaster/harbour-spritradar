@@ -13,7 +13,7 @@
 TARGET = harbour-spritradar
 QT+=positioning network concurrent
 CONFIG += sailfishapp link_pkgconfig
-PKGCONFIG += sailfishsecrets
+PKGCONFIG += sailfishapp sailfishsecrets
 HEADERS += src/ukfuelsecrets.h
 
 HEADERS += \
