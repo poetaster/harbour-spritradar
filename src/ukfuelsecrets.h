@@ -78,7 +78,7 @@ private:
     static Sailfish::Secrets::Secret::Identifier identifier(const QString &client) {
         return Sailfish::Secrets::Secret::Identifier(
             QStringLiteral("harbour-spritradar.uk.") + QString::fromLatin1(QCryptographicHash::hash(client.toUtf8(),QCryptographicHash::Sha256).toHex()),
-            QString(),Sailfish::Secrets::SecretManager::DefaultEncryptedStoragePluginName);
+            QString(),Sailfish::Secrets::SecretManager::DefaultStoragePluginName);
     }
 };
 #endif
