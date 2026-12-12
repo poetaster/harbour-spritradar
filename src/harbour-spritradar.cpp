@@ -32,6 +32,7 @@
 #include <QtQuick>
 #endif
 #include "settings.h"
+#include "ukfuelsecrets.h"
 #include <sailfishapp.h>
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -60,6 +61,7 @@ int main(int argc, char *argv[])
     QObject::connect(view->engine(), SIGNAL(quit()), app, SLOT(quit()));
 
     qmlRegisterType<Settings>("harbour.spritradar.Util", 1, 0, "Settings");
+    qmlRegisterType<UKFuelSecrets>("harbour.spritradar.Util", 1, 0, "UKFuelSecrets");
 
     //view->rootContext()->setContextProperty("tankerkoenig_apikey", apiKey); //QString(TANKERKOENIG_APIKEY));
     //Claim here: https://creativecommons.tankerkoenig.de/#register
