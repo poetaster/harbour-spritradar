@@ -72,6 +72,7 @@ ApplicationWindow
         function load() {
             try {
                 switch( getValue( "plugin" ) ) {
+                    case uk.name: selectedPlugin = uk; selectedPluginNum = 4; break
                     case tk.name: selectedPlugin = tk; selectedPluginNum = 0; break
                     //case sv.name: selectedPlugin = sv; selectedPluginNum = 1; break
                     case gg.name: selectedPlugin = gg; selectedPluginNum = 2;break
@@ -101,6 +102,7 @@ console.log(e.message)
     }
     property Plugin selectedPlugin;
     TankerKoenig { id: tk }
+    FuelFinder { id: uk }
     //Sviluppoeconomico { id: sv }
     GeoportalGasolineras { id: gg }
     PrixCarburants { id: gf }
@@ -136,6 +138,10 @@ console.log(e.message)
         MenuItem {
             text: gf.name
             onClicked: { changePlugin( gf ); selectedPluginNum = 4 }
+        }
+        MenuItem {
+            text: uk.name
+            onClicked: { changePlugin( uk ); selectedPluginNum = 4 }
         }
     }
 
