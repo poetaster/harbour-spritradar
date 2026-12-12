@@ -63,7 +63,7 @@ Plugin {
             page.searchRadius = radius > 0 ? radius : 16
             var grade = getValue("type")
             page.type = page.types.indexOf(grade) >= 0 ? grade : "E10"
-            page.useGps = getValue("gps") === "1"
+            page.useGps = String(getValue("gps")) === "1"
             page.address = getValue("address") || ""
             page.clientId = getValue("clientId") || ""
         }
@@ -192,7 +192,7 @@ Plugin {
         prepareItems()
         if (useGps) {
             var lat = Number(latitude), lon = Number(longitude)
-            if (!isFinite(lat) || !isFinite(lon)) {
+            if (!isFinite(lat) || !isFinite(lon) || lat < 49 || lat > 61 || lon < -9 || lon > 3) {
                 fail(qsTr("Waiting for a GPS fix"))
                 return
             }
@@ -212,7 +212,7 @@ Plugin {
                         stations = newStations
                         priceIndex = Api.indexRows(prices)
                         fetched = Date.now()
-                        favs.load()
+                        if (selectedPlugin === page) favs.load()
                         showItems(lat,lon)
                     })
                 })
@@ -265,6 +265,6 @@ Plugin {
     }
     function getPriceForFav(id) {
         var p = Api.fuelPrice(priceIndex["s:"+id],type)
-        if (p !== null) setPriceForFav(id,p)
+        if (p !== null && selectedPlugin === page) setPriceForFav(id,p)
     }
 }
