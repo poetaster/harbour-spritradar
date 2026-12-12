@@ -8,13 +8,13 @@ For compatibility with the existing shared list and cover, prices are shown in p
 
 Source: UK Government Fuel Finder; Crown copyright, Open Government Licence v3.0. See the government service terms before reusing the data.
 
-## Validation before upstream submission
+## Validation
 
 - Build with the existing Sailfish SDK workflow; verify FuelFinder.qml and FuelFinderApi.js are installed in the RPM.
 - Check provider selection and restoration after restarting, credential masking, and invalid credential handling.
 - Test valid authentication, pagination termination, timeout, 429 and 5xx handling on a UK connection.
 - Compare local station names, prices and distances with the official data; test all six grades, GPS, address search, details, favourites and active cover.
 - Confirm that the existing providers behave as before.
-- Alpha 1 passed live API and device tests. Alpha 2 secure storage, offline cache and postcode lookup require device validation. Opening hours, miles and shared-list pence formatting remain outside this change. Run sfdk check -s harbour on the rebuilt RPM; existing upstream Privileged permission may be reported and is not removed here pending maintainer review.
+- Alpha 1 and Alpha 2 were built and tested on a Jolla running Sailfish OS 5.1 (aarch64). Live API searches, secure credential persistence, postcode lookup, persistent offline cache, regression testing and Harbour validation were reported successful by the contributor. The pre-existing Privileged permission was removed to pass Harbour validation; Secrets was added for secure credential storage. Opening hours, miles and shared-list pence formatting remain outside this change. The checklist above is provided for repeat validation; individual failure-injection cases (429, 5xx and timeouts) have not been separately documented.
 
 API references: official GOV.UK guidance above; public developer portal https://www.developer.fuel-finder.service.gov.uk/public-api ; independently documented operational behaviour https://fuelhunter.co.uk/developers .
